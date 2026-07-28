@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speculative Speculative Decoding</title>
+<style>
+  :root {
+    --measure: 68ch;
+    --ink: #1a1a1c;
+    --ink-soft: #4a4a52;
+    --rule: #dcdce2;
+    --accent: #2f5d8a;
+    --surface: #f7f7f9;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  .page {
+    max-width: var(--measure);
+    margin-inline: auto;
+    padding: 4rem 1.5rem 6rem;
+  }
+
+  /* ---------- Headings ---------- */
+
+  h1, h2, h3 {
+    font-family: var(--sans);
+    line-height: 1.22;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    margin: 0 0 2.25rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 3px solid var(--ink);
+  }
+
+  h2 {
+    font-size: 1.4375rem;
+    font-weight: 650;
+    letter-spacing: -0.012em;
+    margin: 3.25rem 0 1rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 650;
+    letter-spacing: -0.006em;
+    color: var(--ink-soft);
+    margin: 2.25rem 0 0.75rem;
+  }
+
+  /* ---------- Text ---------- */
+
+  p {
+    margin: 0 0 1.25rem;
+  }
+
+  .credit {
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    letter-spacing: 0.005em;
+    color: var(--ink-soft);
+    margin-top: -1.25rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .lead {
+    font-size: 1.1875rem;
+    line-height: 1.65;
+  }
+
+  strong { font-weight: 650; }
+
+  em { font-style: italic; }
+
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+  }
+
+  a:hover { text-decoration-thickness: 2px; }
+
+  /* ---------- Lists ---------- */
+
+  ul, ol {
+    margin: 0 0 1.5rem;
+    padding-inline-start: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.6rem;
+    padding-inline-start: 0.3rem;
+  }
+
+  li::marker { color: var(--accent); }
+
+  /* ---------- Quotes ---------- */
+
+  blockquote {
+    margin: 1.75rem 0;
+    padding: 0.25rem 0 0.25rem 1.25rem;
+    padding-inline-start: 1.25rem;
+    padding-inline-end: 0;
+    border-inline-start: 3px solid var(--accent);
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+
+  blockquote p:last-child { margin-bottom: 0; }
+
+  /* ---------- Code ---------- */
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.875em;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+    white-space: nowrap;
+  }
+
+  pre {
+    margin: 1.75rem 0;
+    padding: 1.1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+
+  pre code {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-size: 0.9375rem;
+    white-space: pre;
+  }
+
+  /* ---------- Table ---------- */
+
+  .table-wrap {
+    margin: 1.75rem 0;
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  th, td {
+    padding: 0.55rem 0.75rem;
+    text-align: start;
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+
+  thead th {
+    background: var(--surface);
+    font-weight: 650;
+    border-bottom: 2px solid var(--rule);
+  }
+
+  td.num, th.num { text-align: end; }
+
+  tbody tr:last-child td { border-bottom: 0; }
+
+  tr.avg td { font-weight: 700; background: #fcfcfd; }
+
+  tr.group-end td { border-bottom: 2px solid var(--rule); }
+
+  /* ---------- Narrow screens ---------- */
+
+  @media (max-width: 34rem) {
+    body { font-size: 1rem; }
+    .page { padding: 2.25rem 1.1rem 4rem; }
+    h1 { font-size: 1.75rem; margin-bottom: 1.75rem; }
+    h2 { font-size: 1.25rem; margin-top: 2.5rem; }
+    .credit { margin-top: -0.75rem; margin-bottom: 1.5rem; }
+    .lead { font-size: 1.0625rem; }
+    pre { padding: 0.9rem 1rem; border-radius: 6px; }
+    pre code { font-size: 0.8125rem; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+<h1>Speculative Speculative Decoding</h1>
+
+<p class="credit">Adapted from &ldquo;Speculative Speculative Decoding&rdquo; by Tanishq Kumar, Tri Dao and Avner May (arXiv:2603.03251).</p>
+
+<p class="lead">Modern inference is bottlenecked by a simple fact: a language model generates one token at a time, and each token depends on the one before it. The hardware underneath is built for massive parallelism, and most of it sits idle waiting for the sequence to advance.</p>
+
+<p>Speculative decoding is the standard answer. A small, fast draft model guesses the next few tokens the large target model would produce, and the target verifies all of those guesses in a single parallel forward pass. The verification rule is constructed so that the accepted tokens are still drawn from the target's distribution, which makes the technique lossless: same output distribution, less waiting. Each verification decides how many speculated tokens to accept, and samples one additional bonus token that follows them.</p>
+
+<p>It works. But it carries a sequential dependence of its own, and that one is easy to overlook: verification has to finish before the next speculation can begin. The draft waits for the verifier, then the verifier waits for the draft.</p>
+
+<p>So the question is whether that dependence can be removed too.</p>
+
+<h2>Pre-speculating for outcomes that have not happened yet</h2>
+
+<p>Speculative speculative decoding (SSD) is a framework for methods that overlap drafting and verification. Rather than waiting for round <em>T</em> to be verified, the draft model predicts which verification outcomes are most likely and prepares a speculation for each of them, in parallel with the verification that is still running. When the real outcome arrives, the draft checks whether it prepared for that case. If it did, it hands over the speculated tokens immediately and the drafting cost vanishes. If it did not, it falls back to a synchronous speculator.</p>
+
+<p>The closest intuition comes from speculative execution in CPUs (González &amp; González, 1997), which uses idle compute to pre-execute conditional paths so the right one is already available when it is needed. SSD does the same thing across the draft/verify boundary.</p>
+
+<p>SSD stays lossless for a straightforward reason. On a cache hit, the pre-speculated sequence is verified exactly as it would be in ordinary speculative decoding. On a miss, the algorithm degrades to ordinary speculative decoding. Either way the tokens that come out are distributed according to the target model.</p>
+
+<p>One structural difference is worth flagging up front: in SSD the draft model runs on separate hardware from the target, because it needs to be computing while verification is underway.</p>
+
+<p>A few definitions carry the rest of the argument:</p>
+
+<ul>
+  <li>A <strong>speculation</strong> at round <em>T</em> is the sequence of <em>K</em> tokens the draft proposes autoregressively. <em>K</em> is the <strong>speculative lookahead</strong>.</li>
+  <li>A <strong>verification outcome</strong> is a pair <code>(k, t*)</code>: the number of draft tokens accepted, and the bonus token sampled after them.</li>
+  <li>The <strong>speculation cache</strong> maps a set of verification outcomes to speculations precomputed for each one.</li>
+  <li>A <strong>cache hit</strong> is when the actual verification outcome is in the cache; a <strong>cache miss</strong> is when it is not.</li>
+  <li><code>p_hit,p</code> is the probability of a hit given that the previous round was speculated by the primary speculator, <code>p_hit,b</code> the same for the backup, and <code>p_hit</code> the unconditional hit rate.</li>
+</ul>
+
+<h2>The mechanics being extended</h2>
+
+<p>Ordinary speculative decoding samples candidate continuations from a cheap draft distribution <code>p_draft</code> and accepts them selectively against the target <code>p_target</code>. The target computes probabilities for all speculated tokens in one forward pass. Tokens are then accepted sequentially, each with probability <code>min{1, p_target(x) / p_draft(x)}</code>. At the first rejection the remaining draft tokens are discarded and a bonus token is sampled from the residual distribution:</p>
+
+<pre><code>r(·) ∝ max(p_target(·) − p_draft(·), 0)</code></pre>
+
+<p>If every token was accepted, the residual is simply the target distribution. This construction is what preserves the output distribution.</p>
+
+<p>Efficiency is governed by the acceptance rate — the probability of accepting a given token conditioned on having accepted all prior ones — and Leviathan et al. (2023) showed it depends only on how close the two distributions are:</p>
+
+<pre><code>α = Σ_x min{p_target(x), p_draft(x)} = 1 − ½ ‖p_target − p_draft‖₁</code></pre>
+
+<p>In SSD, the speculator and verifier run as parallel processes on separate devices. The verifier prefills the prompt, waits for a first speculation, then loops: verify, append the generated tokens, send the outcome back to the speculator, wait for the next speculation. The speculator loops in the other direction: send the current speculation for verification, predict likely verification outcomes, speculate for each of them into the cache, then wait for the real outcome and either serve it from the cache or fall back.</p>
+
+<h2>What the framework is worth before any tuning</h2>
+
+<p>Let <code>T_p</code> and <code>T_b</code> be the time taken by the primary and backup speculators relative to the verifier, and let <code>E_hit</code> and <code>E_miss</code> be the expected number of tokens generated by each. The expected speedup over autoregressive decoding is:</p>
+
+<pre><code>speedup_SSD = ( p_hit · E_hit + (1 − p_hit) · E_miss )
+              ────────────────────────────────────────────────
+              ( p_hit · max(1, T_p) + (1 − p_hit) · (1 + T_b) )</code></pre>
+
+<p>The numerator is the expected number of tokens per iteration; the denominator is the expected latency of an iteration relative to autoregressive decoding. The unconditional hit rate itself resolves to a closed form, since whether this round hits depends on which speculator ran last round:</p>
+
+<pre><code>p_hit = p_hit,b / (1 + p_hit,b − p_hit,p)</code></pre>
+
+<p>Two consequences follow.</p>
+
+<p><strong>SSD is never slower than speculative decoding.</strong> Run SSD with the same model <code>M</code> as both primary and backup, and it does no worse than running <code>M</code> in ordinary speculative decoding — strictly better whenever <code>p_hit &gt; 0</code> and <code>T_SD &gt; 0</code>. The reason is visible in the denominator: on a hit the latency is <code>max(1, T_p)</code> rather than <code>1 + T_SD</code>.</p>
+
+<p><strong>The gain is bounded on both sides.</strong> Choose a primary speculator that finishes drafting before verification completes (<code>T_p &lt; 1</code>) and a backup with negligible latency (<code>T_b = 0</code>). Then, writing <code>T_SD</code> and <code>E_SD</code> for the latency and expected token count of a draft model under ordinary speculative decoding:</p>
+
+<pre><code>(1 + T_SD) · (E_hit / E_SD) · p_hit  ≤  speedup_SSD / speedup_SD  ≤  (1 + T_SD) · (E_hit / E_SD)</code></pre>
+
+<p>The upper bound says the maximum available gain is the product of two things: the latency you stop paying by hiding drafting (<code>1 + T_SD</code>), and the extra tokens you get from having had more time to draft (<code>E_hit / E_SD</code>). The lower bound says a poor cache hit rate eats all of it. Everything that follows is about protecting <code>p_hit</code>.</p>
+
+<h2>Three problems</h2>
+
+<p>Turning the framework into a fast algorithm means solving three things. First, the draft has to guess the verification outcome correctly — not just how many tokens were accepted, but which bonus token was sampled. Second, there is a tension between how well a speculator predicts verification outcomes and how good its speculations are. Third, misses have to be handled, and at large batch sizes and high temperatures they stop being rare.</p>
+
+<p>Saguaro is an optimized instantiation of SSD that addresses each in turn. Unless stated otherwise, its experiments run at batch size 1 with greedy decoding, the target model on 4×H100 and — in the SSD case — the draft on a separate 1×H100, across four datasets: Alpaca, GSM8K, UltraFeedback and HumanEval.</p>
+
+<h3>Predicting the verification outcome</h3>
+
+<p>The space of possible verification outcomes is roughly <code>(K + 1) · V</code>, where <em>V</em> is the vocabulary size — on the order of <em>KV</em> candidates. Preparing for all of them is out of the question, which turns cache construction into a constrained optimization: given a budget <em>B</em> of outcomes, which ones do you pick? In practice <em>B</em> is set by how many outcomes the draft can finish speculating for before verification completes.</p>
+
+<p>Define the <strong>fan-out</strong> <code>F_k</code> as the number of cached outcomes in which exactly <em>k</em> tokens were accepted. Saguaro's construction is then simple: at each lookahead position <em>k</em>, take the top <code>F_k</code> tokens from the draft logits and add them to the cache. Those are the top logits <em>excluding</em> the token already sent for verification at that position, which is guaranteed not to be the bonus token.</p>
+
+<p>The question is how to spread a fixed budget across positions. Empirically, the rejection rate <code>1 − p_hit(F)</code> falls as a power law in the fan-out, which motivates calling a speculator's hit rate an <em>r</em> power-law hit rate when <code>1 − p_hit(F) = 1/F^r</code>. Under that assumption, and for a draft model with acceptance rate <code>a_p</code>, the optimal allocation subject to <code>Σ_k F_k ≤ B</code> is a capped geometric series:</p>
+
+<pre><code>F_k = F_0 · a_p^(k/(1+r))                             for k &lt; K
+F_K = F_0 · a_p^(K/(1+r)) · (1 − a_p)^(−1/(1+r))</code></pre>
+
+<p>with <code>F_0</code> fixed by the budget. This matches the intuition that the number of accepted tokens follows a capped geometric distribution over the lookahead: if it is unlikely that <em>j</em> tokens get accepted, do not spend compute guessing bonus tokens at position <em>j</em>.</p>
+
+<p>Measured against a naive uniform fan-out, the geometric allocation improves both the cache hit rate and end-to-end decoding speed, and the margin widens at higher temperatures — exactly where ordinary speculative decoding and uniform fan-out both start to struggle. At every temperature tested, SSD with either allocation still beat ordinary speculative decoding.</p>
+
+<p>The same technique is what lets the draft predict the bonus token with up to 90% accuracy.</p>
+
+<h3>The tension between cache hits and acceptance</h3>
+
+<p>Most of the time the bonus token comes from the residual distribution, and the residual is hard to predict — increasingly so as temperature rises. But the residual is a function of the draft distribution, which means it can be shaped.</p>
+
+<p>Since <code>r(t) ∝ max(p_target(t) − p_draft(t), 0)</code>, <em>lowering</em> <code>p_draft(t)</code> <em>raises</em> t's probability in the residual. Saguaro sampling does exactly that, downweighting the draft probabilities on the tokens it has cached. Given draft logits <em>z</em>, a fan-out <em>F</em> and a downweighting constant <code>C ∈ [0, 1]</code>:</p>
+
+<pre><code>σ_{F,C}(z) ∝ C · exp(z_t)    if t ∈ top_F(z)
+             exp(z_t)        otherwise</code></pre>
+
+<p>The cache hit rate increases monotonically as <code>C → 0</code>. Residual mass gets pushed onto precisely the tokens that are in the cache, so the bonus token lands inside the cache by construction.</p>
+
+<p>The cost is that biasing the draft distribution moves it away from the target, which by Theorem 1 lowers the acceptance rate. Both quantities feed end-to-end speed, so <em>C</em> is a dial between them, tuned empirically. Lower <em>C</em> buys hit rate and sells acceptance.</p>
+
+<p>That this trade can come out positive is not obvious, so it is worth having a concrete case. Over a four-token vocabulary, take:</p>
+
+<pre><code>p_target = (0.48, 0.48, 0.02, 0.02)
+p_draft  = (0.49, 0.49, 0.01, 0.01)</code></pre>
+
+<p>Applying Saguaro sampling with <code>C = 47/147</code> and <code>F = 2</code> gives <code>p'_draft = (0.47, 0.47, 0.03, 0.03)</code>. Both draft distributions sit at an acceptance rate of 0.98, since both are the same L1 distance from the target. But the residuals are mirror images: <code>(0, 0, 0.5, 0.5)</code> before, <code>(0.5, 0.5, 0, 0)</code> after. Under the original draft, a rejection implies token 1 or 2 was sampled, the cache holds token 2 and one of the low-probability tokens, and the residual puts the bonus token in the cache half the time. Under the modified draft, a rejection implies token 3 or 4 was sampled, the cache holds tokens 1 and 2, and the residual puts all of its mass there. Same acceptance rate, hit rate up from 50% to 100%.</p>
+
+<h3>Handling misses</h3>
+
+<p>At large batch sizes, cache misses are close to certain — and in SSD a miss means the whole batch waits for the backup speculator before anything can be verified. That changes the arithmetic. At batch size <em>b</em>:</p>
+
+<pre><code>speedup = ( p_hit · E_hit + (1 − p_hit) · E_miss )
+          ──────────────────────────────────────────────────
+          ( p_hit^b · max(1, T_p) + (1 − p_hit^b) · (1 + T_b) )</code></pre>
+
+<p>As <em>b</em> grows, <code>p_hit^b → 0</code> and the expression collapses to <code>(p_hit · E_hit + (1 − p_hit) · E_miss) / (1 + T_b)</code>. The backup's latency is all that is left in the denominator.</p>
+
+<p>That points to a batch-size-dependent policy, and it turns out to be the optimal one. Given a slow, accurate speculator and a fast, low-quality one, the right backup is the slow accurate speculator for batch sizes below a critical <code>b*</code>, and the fast one above it:</p>
+
+<pre><code>b* = (1 / log p_hit) · log( 1 + 1/T_p − E_hit / (T_p · (p_hit · E_hit + (1 − p_hit) · E_miss)) )</code></pre>
+
+<p>The proof is short: the speedup with the slow backup is monotonically decreasing in <em>b</em>, while the speedup with the fast backup does not depend on <em>b</em> at all. So they cross once, and <code>b*</code> is the crossing point.</p>
+
+<p>Saguaro adopts this policy — backup equal to the primary speculator at small batch sizes, switching to a low-latency speculator beyond <code>b*</code>. In the implementation the fast backup returns random tokens; the slower alternative is just-in-time speculation with the neural draft. Random tokens is a floor, not a ceiling: extremely fast non-neural speculators based on n-grams would do better in the same slot.</p>
+
+<p>Empirically the crossover behaves as predicted. As batch size grows, the fast random-token backup overtakes the accurate neural one. And there is a second lever available: at batch size 16, projections from the measured hit-rate curves show decoding speed continuing to improve as more GPUs are dedicated to drafting, since more draft compute means a larger cache and a higher hit rate. With this fallback strategy in place, Saguaro stays 20% ahead of speculative decoding even at larger batch sizes, despite doing considerably more compute per batch element.</p>
+
+<h2>Building it</h2>
+
+<p>Saguaro runs in a custom PyTorch inference engine with PagedAttention, continuous batching, tensor parallelism, BF16 mixed precision, torch compilation and CUDA graphs. The target model is split across four devices, with a small draft on its own device.</p>
+
+<p>The two sides talk once per speculation round over NCCL. The target sends only the result of the previous round — number of accepted tokens, bonus token sampled — and the draft uses that to key a lookup into its prepared cache, returning tokens and logits immediately on a hit, and either random outputs or just-in-time speculation on a miss. The target never sees the draft's speculation cache, and no KV cache is ever transferred between devices. In practice the fused payloads are slightly richer: the target also sends sequence lengths, draft block tables for KV addressing and per-row temperatures; the draft returns a cache-hit bitmap alongside the <em>K</em> speculative tokens and <em>K</em>-step logits per sequence.</p>
+
+<p>A coordinator process on the main GPU orchestrates; a scheduler and block manager handle prefill/decode scheduling and page-table bookkeeping; a ModelRunner on each target GPU prepares attention metadata and runs forward passes. The draft's KV cache lives on the draft device even though the target host keeps page tables for both. The scheduler reserves enough pages for <code>K + 1</code> multi-query decoding steps and preempts sequences when it cannot. After each verification both page tables are reconciled — completed pages finalized and hashed for prefix caching, pages allocated past the accepted suffix deallocated. That rollback forces a host-side post-processing step after every verification.</p>
+
+<p>The performance-critical piece is the attention mask. During speculation, all <code>F(K + 1)</code> branches of each sequence decode in parallel under a custom sparse mask that lets every branch attend to the verified trunk and to its own forking path only. FlashAttention kernels are used where possible, with FlashInfer covering the multi-query decoding paths that need custom masks. Materializing those masks is expensive — they depend on prefix length, batch size, <em>K</em>, <em>F</em> and step index — and the sparse, non-coalesced memory access in custom-mask attention dominates the critical path. That caps how many steps can profitably be drafted, which is why most of the end-to-end gain comes from hiding draft latency rather than from a longer lookahead. Because accepted branches land in fragmented KV cache locations, the previous speculation is extended into the KV cache before each round of async decoding, so all forked branches can attend to a shared prefix.</p>
+
+<h2>What it costs</h2>
+
+<p><strong>Compute.</strong> The draft decodes <code>BK(K + 1)F</code> tokens per round instead of <code>BK</code>, so relative to ordinary speculative decoding it burns a factor of <code>ĉ(K + 1)F</code> more draft FLOPs, where <code>ĉ</code> is the cost of a draft forward pass in units of target FLOPs. Speculative decoding already trades compute for latency; in ordinary SD the waste is speculated tokens the target rejects. SSD adds a second category of waste — entire chains decoded for verification outcomes that never occurred — and buys lower latency with it.</p>
+
+<p><strong>Memory.</strong> The speculation cache stores length-<em>K</em> speculations for <code>B(K + 1)F</code> possible outcomes, plus logits of size <em>V</em> per token, which comes to <code>O(BFK(K + 1)(V + 1))</code> bits — a few hundred megabytes in practice. It is refreshed every round, and modern HBM is large enough that this is a non-issue.</p>
+
+<p><strong>Communication.</strong> One synchronization per round. The target sends <code>O(B)</code> bits, the draft sends back <code>O(BKV)</code>. Device to device over NCCL and NVLink, fast enough not to be a bottleneck.</p>
+
+<h2>Results</h2>
+
+<p>Against a strong internal speculative decoding baseline and the leading open-source engines, Saguaro is on average 30% faster than the strongest speculative decoding baselines and up to 5× faster than autoregressive generation.</p>
+
+<p>Decode throughput in tokens per second, 512 prompts drawn equally from the four datasets, 512 generated tokens each:</p>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th>Dataset</th>
+      <th class="num">AR</th>
+      <th class="num">SD</th>
+      <th class="num">SSD</th>
+      <th class="num">SSD/SD</th>
+      <th class="num">SSD/AR</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td rowspan="5">Llama-3.1-Instruct<br>70B / 1B</td>
+      <td>HumanEval</td><td class="num">54.7</td><td class="num">176</td><td class="num">283</td><td class="num">1.60×</td><td class="num">5.17×</td>
+    </tr>
+    <tr><td>UltraFeedback</td><td class="num">54.7</td><td class="num">138</td><td class="num">215</td><td class="num">1.55×</td><td class="num">3.93×</td></tr>
+    <tr><td>Alpaca</td><td class="num">54.7</td><td class="num">145</td><td class="num">224</td><td class="num">1.55×</td><td class="num">4.10×</td></tr>
+    <tr><td>GSM8K</td><td class="num">54.7</td><td class="num">188</td><td class="num">301</td><td class="num">1.60×</td><td class="num">5.50×</td></tr>
+    <tr class="avg group-end"><td>Average</td><td class="num">54.7</td><td class="num">161.8</td><td class="num">255.8</td><td class="num">1.58×</td><td class="num">4.68×</td></tr>
+    <tr>
+      <td rowspan="5">Qwen-3<br>32B / 0.6B</td>
+      <td>HumanEval</td><td class="num">88.8</td><td class="num">146</td><td class="num">222</td><td class="num">1.52×</td><td class="num">2.50×</td>
+    </tr>
+    <tr><td>UltraFeedback</td><td class="num">88.8</td><td class="num">122</td><td class="num">174</td><td class="num">1.43×</td><td class="num">1.96×</td></tr>
+    <tr><td>Alpaca</td><td class="num">88.8</td><td class="num">127</td><td class="num">185</td><td class="num">1.47×</td><td class="num">2.08×</td></tr>
+    <tr><td>GSM8K</td><td class="num">88.8</td><td class="num">152</td><td class="num">234</td><td class="num">1.54×</td><td class="num">2.64×</td></tr>
+    <tr class="avg"><td>Average</td><td class="num">88.8</td><td class="num">136.8</td><td class="num">203.8</td><td class="num">1.49×</td><td class="num">2.29×</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>The baselines are vLLM 0.16.0 and SGLang 0.5.9, in autoregressive, standalone speculative decoding and EAGLE-3 configurations, all with tensor parallelism across 4×H100 80GB, greedy decoding, radix caching disabled and a single concurrent request unless stated otherwise. Llama-3.2-1B-Instruct drafts for Llama-3.1-70B-Instruct and Qwen3-0.6B drafts for Qwen3-32B, proposing five draft tokens per step. SGLang usually outperformed vLLM and served as the main baseline. Sweeping lookahead and tree size, the best SGLang standalone configuration reached 201.9 tok/s and the best SGLang EAGLE-3 configuration 192.8 tok/s on Llama-3.1-70B/1B; the best vLLM EAGLE-3 configuration reached 197.6 tok/s. Notably, Llama-3.2-1B outperformed EAGLE-3 as a draft model for Llama-3.1-70B under SGLang.</p>
+
+<p>Measurements exclude prefill and use vanilla sampling rather than top-p or top-k. Experiments run on a single node of NVIDIA H100s, using four GPUs for AR and SD and five for SSD. The internal speculative decoding implementation runs at speeds comparable to vLLM and SGLang, which is what makes it a fair baseline rather than a strawman.</p>
+
+<p>The Qwen-3 results reproduce the same trends: the same power-law scaling of hit rate with fan-out, the same advantage for geometric fan-out, the same batch-size crossover in fallback strategy. The algorithm is not tuned to one model family.</p>
+
+<p>The result that matters most in deployment is the Pareto frontier. Speculative decoding methods are usually understood as trading compute for latency, so a fair reading has to account for the extra device. SSD improves the throughput-latency frontier across a range of batch sizes, with the largest gains at small batch sizes — meaning it is not only faster but more compute-efficient per device.</p>
+
+<h2>Where this sits relative to other work</h2>
+
+<p>Several methods have overlapped drafting and verification before. AMUSD (McDanel, 2025) and PEARL (Liu et al., 2025) speculate the next round during verification, but prepare only for the case where every token is accepted — one outcome out of many. DSI (Timor et al., 2025) overlaps the two by verifying multiple sequences in parallel across distinct logical copies of the verifier. Mirror-SD (Bhendawade et al., 2025) uses branch-complete rollouts conditioned on early-exit signals from the target, with heterogeneous execution across devices.</p>
+
+<p>Closest are SwiftSpec (Zhang et al., 2025) and SpecBranch (Shen et al., 2025), which prepare a larger cache from a token tree branching off the speculation under verification. Both use fallback strategies that do not hold up at large batch sizes. In SSD terms, SpecBranch is approximately the special case with a single branching point and a fallback speculator equal to the regular one; SwiftSpec handles greedy sampling and falls back to just-in-time speculation, which struggles at higher temperatures and batch sizes once cache misses become unavoidable.</p>
+
+<p>Tree-based speculative decoding (Miao et al., 2024; Li et al., 2024b; Chen et al., 2024; Svirschevski et al., 2024) raises the expected number of accepted tokens by giving the verifier several options at each position. It differs from SSD in three ways. It is still sequential — speculate, then verify. It adds a large amount of <em>verifier</em> compute, which is the expensive kind, since the whole tree goes through the target's forward pass. SSD instead scales up <em>speculation</em> compute and adds nothing to the verifier.</p>
+
+<p>Work on better draft architectures is complementary and directly usable inside SSD: EAGLE (Li et al., 2024a,b, 2025b) feeds the draft the target's representations for the current prefix; GliDe (Du et al., 2024) and LongSpec (Yang et al., 2025) let the draft cross-attend to the target's KV cache. Alternative architectures — diffusion language models, SSMs such as Mamba — can also speed up the draft's token production.</p>
+
+<p>More broadly, SSD is orthogonal to hardware-aware algorithms like FlashAttention, to KV-cache management and paging, to sparse and approximate attention, and to multi-token or tree-based drafting. It targets a bottleneck none of those address: the sequential dependence between drafting and verification.</p>
+
+<h2>Composing with EAGLE-3 and token trees</h2>
+
+<p>EAGLE-3 raises the acceptance rate by training the draft to condition on target activations extracted during the previous round's verification. That is compatible with SSD, with one wrinkle. Because the SSD draft starts speculating round <em>T</em>+1 pre-emptively, it does not yet have target activations from round <em>T</em>, so it substitutes its own. With lookahead <em>K</em>, the draft ends up conditioning on up to 2<em>K</em> self-generated tokens, which lowers acceptance on the latter <em>K</em>. Acceptance degrades slowly as more self-generated activations are used, and the effect can be mitigated by training the EAGLE-3 draft to hold up over longer stretches of self-conditioning. In the implementation, the target sends the number of accepted tokens per sequence along with target activations at each relevant position over NCCL, for the draft to condition on.</p>
+
+<p>Token-tree methods compose naturally. SSD drafts a linear chain for each of many verification outcomes; to combine the two, pre-speculate and verify a token tree per outcome instead of a chain. The practical cost is a more elaborate attention mask.</p>
+
+<h2>Limits and open questions</h2>
+
+<p>Speculative decoding is a latency technique. It is generally ineffective for throughput-bound workloads — large-scale RL, offline data generation — because it adds verification work to a process that is already compute-bound. SSD does not change that framing, though it does push the latency-throughput Pareto frontier outward even after accounting for the additional hardware.</p>
+
+<p>Three directions are open. SSD composes with EAGLE and with token-tree speculation, and the joint design space is largely unexplored. Latency can be pushed further by scaling the number of draft devices and therefore the size of the speculation cache, though the returns will eventually flatten. And speculation endpoints could be shared across several target model deployments at the cluster level, in the spirit of prefill-decode disaggregation.</p>
+
+<p>The core claim is narrow and worth restating plainly. Speculative decoding trades compute for latency but keeps drafting and verification synchronous. SSD parallelizes that last dependence, and a carefully optimized instance of it — the right cache shape, the right sampling bias, the right fallback for the batch size — is on average 30% faster than the strongest speculative decoding baselines and up to 5× faster than autoregressive generation, across datasets and model families.</p>
+
+</main>
+</body>
+</html>
